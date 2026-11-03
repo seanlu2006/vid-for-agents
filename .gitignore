@@ -6,3 +6,4 @@ media-out/
 *.aiff
 *.bin
 .DS_Store
+dist/
