@@ -92,7 +92,7 @@ vid ~/Downloads/demo.mp4
 → 轉逐字稿中（本機跑，長片要等）…
 
 ✅ 完成 → /Users/you/media-out/demo-20260911-004512
-   叫 Claude 讀: /Users/you/media-out/demo-20260911-004512/README.md（逐字稿都在裡面），要看畫面就讀 frames/ 底下的圖
+   接著讀: /Users/you/media-out/demo-20260911-004512/README.md（逐字稿都在裡面），要看畫面再開 frames/ 底下的圖
 ```
 
 The CLI itself speaks Traditional Chinese; the flags are in English. That last line says: *tell Claude to read `…/README.md` — the transcript is in there — and look at the images under `frames/` when you need the picture.* See [Known limitations](#known-limitations).
@@ -184,7 +184,7 @@ If Whisper fails, or the file has no audio track, a short Chinese note is append
 
 Audio-only files work too: a podcast episode, a voice memo. There is no picture to sample, so you get the transcript, and the header reads `解析度: 無畫面` ("resolution: no picture"). If a single frame can't be extracted, it's skipped with a warning and the run carries on. The `影格` heading then says how many were lost.
 
-On macOS, `vid` also reads the text on every frame: burned-in captions, title cards, slide bullets. It goes under each frame in the generated README, so the agent learns what the screen says without opening a single image. Burned-in captions tend to stay put for several frames, so when a frame shows exactly the same text as the one before it, the README says `（同上一張）` ("same as previous") instead of repeating it. A frame with no text at all says `（無）` ("none"), which is shorter than pointing back and needs no lookup. Like the transcript, the text is converted to Taiwan Traditional Chinese, so a Reel with Simplified captions doesn't leave two scripts side by side in one README. `ocr.json` keeps both: the converted `lines` and the original under `raw_lines`.
+On macOS, `vid` also reads the text on every frame: burned-in captions, title cards, slide bullets. It goes under each frame in the generated README, so the agent learns what the screen says without opening a single image. Burned-in captions tend to stay put for several frames, so when a frame shows exactly the same text as the one before it, the README says `（同上一張）` ("same as previous") instead of repeating it. A frame with no text at all says `（無）` ("none"), which is shorter than pointing back and needs no lookup. Like the transcript, the text is converted to Taiwan Traditional Chinese, so a Reel with Simplified captions doesn't leave two scripts side by side in one README. `ocr.json` keeps both: the converted `lines` and the original under `raw_lines`. Because Vision runs with Traditional Chinese enabled, it tends to read the punctuation on English cards as full-width (`Owner：`, `（Tue）`); lines with no Chinese, Japanese or Korean characters get that punctuation turned back into ASCII.
 
 ### Options
 
@@ -294,7 +294,7 @@ It also turned out to be a second opinion on the transcript. In a 20-second Reel
 
 The price is a 547 MB download the first time, and a genuine wait on long videos — though `whisper.cpp` uses Metal on Apple Silicon, which makes it quicker than you'd expect (numbers below).
 
-**Simplified to Traditional.** Whisper's Chinese output is always Simplified, with mainland vocabulary. `opencc -c s2twp` converts word choice as well as glyphs (软件 → 軟體, 视频 → 影片), which for a Taiwanese reader isn't optional.
+**Simplified to Traditional.** Whisper's Chinese output is always Simplified, with mainland vocabulary. `opencc -c s2twp` converts word choice as well as glyphs (软件 → 軟體, 视频 → 影片), which for a Taiwanese reader isn't optional. It only runs on Chinese, though: `s2twp` doesn't know what language it's reading and would rewrite Japanese kanji too (机の上 → 機の上). So nothing is converted when `-l` names another language (`ja`, `en`, `ko`…), and with `-l auto` a transcript, or the on-screen text as a whole, that contains three or more kana is left as it is. Short kanji-only Japanese can still slip through under `auto`, so pin `-l ja` for Japanese videos.
 
 **Cleanup.** Downloads go to a `mktemp -d` directory that an `EXIT` trap removes, so a failed download or a Ctrl-C doesn't strand a full video in `/var/folders`. `vid` looks for the Whisper binary under every name it has shipped under: `whisper-cli`, `whisper-cpp`, `whisper`, then `main`.
 
@@ -338,7 +338,7 @@ Output is 204 KB in total. That 4.43s covers the whole pipeline — frame extrac
 tests/test_vid.sh
 ```
 
-The tests run the real `ffmpeg` against generated clips and swap in stand-ins for `whisper-cli` and `curl`, so all 24 finish in seconds and never download the model. They cover the cases that have broken before: audio-only input, audio longer than the picture, custom models without a checksum, a wrong checksum, a failed download, the repeated-line check, VAD and its fallbacks, the phrase corrections after `opencc`, and a non-UTF-8 locale. The OCR tests are the exception to the stand-ins: they draw caption cards, turn them into a video, and run real Vision on it, so they need macOS with `swiftc`. CI runs ShellCheck and the same script on every push, with `VID_REQUIRE_OCR=1` so the OCR tests can't be skipped quietly.
+The tests run the real `ffmpeg` against generated clips and swap in stand-ins for `whisper-cli` and `curl`, so all 31 finish in seconds and never download the model. They cover the cases that have broken before: audio-only input, audio longer than the picture, custom models without a checksum, a wrong checksum, a failed download, the repeated-line check, VAD and its fallbacks, the phrase corrections after `opencc`, Japanese left unconverted, failed audio extraction and failed transcription, a transcript containing ``` that tries to break out of its code block, full-width punctuation on English cards, and a non-UTF-8 locale. The OCR tests are the exception to the stand-ins: they draw caption cards, turn them into a video, and run real Vision on it, so they need macOS with `swiftc`. CI runs ShellCheck and the same script on every push, with `VID_REQUIRE_OCR=1` so the OCR tests can't be skipped quietly.
 
 ---
 

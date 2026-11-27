@@ -90,9 +90,17 @@ fi
 # 4. 安裝指令
 mkdir -p "$BIN_DIR"
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/vid"
-ln -sf "$SRC" "$BIN_DIR/vid"
 chmod +x "$SRC"
-ok "已連結 $BIN_DIR/vid → $SRC"
+# 不靜默蓋掉使用者自己的 ~/bin/vid：是一般檔案就停手；是舊連結就說原本指向哪
+if [[ -e "$BIN_DIR/vid" && ! -L "$BIN_DIR/vid" ]]; then
+  echo "⚠️  $BIN_DIR/vid 已經存在而且不是連結，沒有覆蓋。要用這版請直接執行: $SRC"
+else
+  if [[ -L "$BIN_DIR/vid" && "$(readlink "$BIN_DIR/vid")" != "$SRC" ]]; then
+    echo "→ $BIN_DIR/vid 原本指向 $(readlink "$BIN_DIR/vid")，改指向這版"
+  fi
+  ln -sf "$SRC" "$BIN_DIR/vid"
+  ok "已連結 $BIN_DIR/vid → $SRC"
+fi
 
 # 5. PATH
 echo ""
